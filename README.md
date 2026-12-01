@@ -40,7 +40,7 @@ git push -u origin main
 Open repo → Actions. Workflow runs backend tests and frontend production build on pushes and pull requests.
 
 ## Windows IIS target (this project)
-- **1 IIS site only** (frontend): name `TaskManager`, path `C:\inetpub\wwwroot\TaskManager`, port **4000**
+- **1 IIS site only** (frontend): name `VgnCICD`, path `C:\inetpub\wwwroot\TaskManager`, port **4000**
 - **Node API** (not an IIS site): folder `C:\apps\TaskManagerApi`, port **3000**
 - App URL: `http://9.169.192.166:4000`
 - API health: `http://9.169.192.166:3000/api/health`

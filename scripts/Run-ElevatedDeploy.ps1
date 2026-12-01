@@ -18,7 +18,7 @@ New-Item -ItemType Directory -Force -Path $ReleaseDir | Out-Null
 $setupLine = if ($SkipSetup) {
   'Write-Host "Skipping Setup-IIS"'
 } else {
-  " & '$ReleaseDir\scripts\Setup-IIS.ps1' -SitePort 4000 -ApiPort 3000"
+  " & '$ReleaseDir\scripts\Setup-IIS.ps1' -SiteName 'VgnCICD' -SitePath 'C:\inetpub\wwwroot\TaskManager' -SitePort 4000 -ApiPort 3000"
 }
 
 @"
@@ -26,7 +26,7 @@ $setupLine = if ($SkipSetup) {
 Start-Transcript -Path '$logFile' -Force
 try {
   $setupLine
-  & '$ReleaseDir\scripts\Deploy-App.ps1' -ReleaseDir '$ReleaseDir'
+  & '$ReleaseDir\scripts\Deploy-App.ps1' -ReleaseDir '$ReleaseDir' -SiteName 'VgnCICD' -SitePath 'C:\inetpub\wwwroot\TaskManager'
   Write-Host 'DEPLOY_OK'
 } catch {
   Write-Host ('DEPLOY_FAIL: ' + `$_.Exception.Message)

@@ -5,7 +5,7 @@
 #>
 param(
   [string]$ReleaseDir = "C:\Temp\TaskManagerDeploy",
-  [string]$SiteName = "TaskManager",
+  [string]$SiteName = "VgnCICD",
   [string]$SitePath = "C:\inetpub\wwwroot\TaskManager",
   [string]$ApiPath = "C:\apps\TaskManagerApi",
   [int]$ApiPort = 3000

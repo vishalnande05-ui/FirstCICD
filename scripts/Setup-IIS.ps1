@@ -4,7 +4,7 @@
   One-time Windows server setup for Task Manager on IIS (port 4000) + Node API (port 3000).
 #>
 param(
-  [string]$SiteName = "TaskManager",
+  [string]$SiteName = "VgnCICD",
   [string]$SitePath = "C:\inetpub\wwwroot\TaskManager",
   [string]$ApiPath = "C:\apps\TaskManagerApi",
   [int]$SitePort = 4000,
