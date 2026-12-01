@@ -67,27 +67,34 @@ jobs:
           name: iis-release
           path: release
 
-      - name: Copy release to Windows server over SSH
-        uses: appleboy/scp-action@v0.1.7
-        with:
-          host: ${{ env.DEPLOY_HOST }}
-          username: ${{ env.DEPLOY_USER }}
-          password: ${{ env.DEPLOY_PASSWORD }}
-          port: 22
-          timeout: 60s
-          source: "release/*"
-          target: "C:/Temp/TaskManagerDeploy"
-          strip_components: 1
-          overwrite: true
+      - name: Zip release for Windows OpenSSH
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y sshpass zip unzip
+          cd release
+          zip -r ../TaskManagerRelease.zip .
+          ls -lh ../TaskManagerRelease.zip
 
-      - name: Setup IIS and deploy app
-        uses: appleboy/ssh-action@v1.2.0
-        with:
-          host: ${{ env.DEPLOY_HOST }}
-          username: ${{ env.DEPLOY_USER }}
-          password: ${{ env.DEPLOY_PASSWORD }}
-          port: 22
-          timeout: 60s
-          command_timeout: 20m
-          script: |
-            powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Temp\TaskManagerDeploy\scripts\Run-ElevatedDeploy.ps1" -ReleaseDir "C:\Temp\TaskManagerDeploy"
+      # appleboy/scp-action fails on many Windows OpenSSH hosts
+      # (mkdir/tar). Plain scp of one zip is more reliable.
+      - name: Upload zip to Windows server
+        run: |
+          export SSHPASS="${{ env.DEPLOY_PASSWORD }}"
+          sshpass -e scp -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
+            TaskManagerRelease.zip \
+            "${{ env.DEPLOY_USER }}@${{ env.DEPLOY_HOST }}:C:/Temp/TaskManagerRelease.zip"
+
+      - name: Extract zip and deploy on IIS host
+        run: |
+          export SSHPASS="${{ env.DEPLOY_PASSWORD }}"
+          sshpass -e ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
+            "${{ env.DEPLOY_USER }}@${{ env.DEPLOY_HOST }}" \
+            "powershell -NoProfile -ExecutionPolicy Bypass -Command \"
+              \$ErrorActionPreference='Stop';
+              New-Item -ItemType Directory -Force -Path 'C:\\Temp' | Out-Null;
+              if (Test-Path 'C:\\Temp\\TaskManagerDeploy') { Remove-Item 'C:\\Temp\\TaskManagerDeploy' -Recurse -Force };
+              New-Item -ItemType Directory -Force -Path 'C:\\Temp\\TaskManagerDeploy' | Out-Null;
+              Expand-Archive -Path 'C:\\Temp\\TaskManagerRelease.zip' -DestinationPath 'C:\\Temp\\TaskManagerDeploy' -Force;
+              Get-ChildItem 'C:\\Temp\\TaskManagerDeploy' -Recurse | Select-Object -First 30 FullName;
+              & 'C:\\Temp\\TaskManagerDeploy\\scripts\\Run-ElevatedDeploy.ps1' -ReleaseDir 'C:\\Temp\\TaskManagerDeploy';
+            \""
