@@ -1,0 +1,7 @@
+const express=require("express");const cors=require("cors");const app=express();app.use(cors());app.use(express.json());let id=4;let tasks=[{id:1,title:"Learn Git and GitHub",completed:true},{id:2,title:"Build a React frontend",completed:false},{id:3,title:"Create a Node REST API",completed:false}];
+app.get("/api/health",(req,res)=>res.json({status:"healthy",service:"task-api"}));
+app.get("/api/tasks",(req,res)=>res.json({tasks}));
+app.post("/api/tasks",(req,res)=>{const title=typeof req.body.title==="string"?req.body.title.trim():"";if(!title)return res.status(400).json({error:"Task title is required."});if(title.length>120)return res.status(400).json({error:"Title must be 120 characters or less."});const task={id:id++,title,completed:false};tasks.unshift(task);res.status(201).json({task})});
+app.patch("/api/tasks/:id",(req,res)=>{const task=tasks.find(t=>t.id===Number(req.params.id));if(!task)return res.status(404).json({error:"Task not found."});if(typeof req.body.completed!=="boolean")return res.status(400).json({error:"completed must be boolean."});task.completed=req.body.completed;res.json({task})});
+app.delete("/api/tasks/:id",(req,res)=>{const i=tasks.findIndex(t=>t.id===Number(req.params.id));if(i<0)return res.status(404).json({error:"Task not found."});tasks.splice(i,1);res.json({message:"Deleted"})});
+app.use((req,res)=>res.status(404).json({error:"Route not found"}));if(require.main===module){const port=process.env.PORT||3000;app.listen(port,"0.0.0.0",()=>console.log(`API listening on ${port}`))}module.exports=app;
