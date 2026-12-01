@@ -1,4 +1,3 @@
-#Requires -RunAsAdministrator
 <#
 .SYNOPSIS
   One-time Windows server setup for Task Manager on IIS (port 4000) + Node API (port 3000).

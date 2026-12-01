@@ -51,6 +51,7 @@ jobs:
           cp -r frontend/dist/. release/frontend/
           cp backend/package.json backend/server.js release/backend/
           cp scripts/*.ps1 release/scripts/
+          echo "Staged frontend files:" && find release/frontend -type f
       - name: Upload release artifact
         uses: actions/upload-artifact@v4
         with:
@@ -73,28 +74,21 @@ jobs:
           sudo apt-get install -y sshpass zip unzip
           cd release
           zip -r ../TaskManagerRelease.zip .
-          ls -lh ../TaskManagerRelease.zip
+          unzip -l ../TaskManagerRelease.zip | head -n 40
 
-      # appleboy/scp-action fails on many Windows OpenSSH hosts
-      # (mkdir/tar). Plain scp of one zip is more reliable.
       - name: Upload zip to Windows server
-        run: |
-          export SSHPASS="${{ env.DEPLOY_PASSWORD }}"
-          sshpass -e scp -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
-            TaskManagerRelease.zip \
-            "${{ env.DEPLOY_USER }}@${{ env.DEPLOY_HOST }}:C:/Temp/TaskManagerRelease.zip"
-
-      - name: Extract zip and deploy on IIS host
         run: |
           export SSHPASS="${{ env.DEPLOY_PASSWORD }}"
           sshpass -e ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
             "${{ env.DEPLOY_USER }}@${{ env.DEPLOY_HOST }}" \
-            "powershell -NoProfile -ExecutionPolicy Bypass -Command \"
-              \$ErrorActionPreference='Stop';
-              New-Item -ItemType Directory -Force -Path 'C:\\Temp' | Out-Null;
-              if (Test-Path 'C:\\Temp\\TaskManagerDeploy') { Remove-Item 'C:\\Temp\\TaskManagerDeploy' -Recurse -Force };
-              New-Item -ItemType Directory -Force -Path 'C:\\Temp\\TaskManagerDeploy' | Out-Null;
-              Expand-Archive -Path 'C:\\Temp\\TaskManagerRelease.zip' -DestinationPath 'C:\\Temp\\TaskManagerDeploy' -Force;
-              Get-ChildItem 'C:\\Temp\\TaskManagerDeploy' -Recurse | Select-Object -First 30 FullName;
-              & 'C:\\Temp\\TaskManagerDeploy\\scripts\\Run-ElevatedDeploy.ps1' -ReleaseDir 'C:\\Temp\\TaskManagerDeploy';
-            \""
+            "cmd.exe /c if not exist C:\\Temp mkdir C:\\Temp"
+          sshpass -e scp -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
+            TaskManagerRelease.zip \
+            "${{ env.DEPLOY_USER }}@${{ env.DEPLOY_HOST }}:C:/Temp/TaskManagerRelease.zip"
+
+      - name: Extract zip and deploy to VgnCICD
+        run: |
+          export SSHPASS="${{ env.DEPLOY_PASSWORD }}"
+          sshpass -e ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
+            "${{ env.DEPLOY_USER }}@${{ env.DEPLOY_HOST }}" \
+            'powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference=\"Stop\"; New-Item -ItemType Directory -Force -Path \"C:\\Temp\" | Out-Null; if (Test-Path \"C:\\Temp\\TaskManagerDeploy\") { Remove-Item \"C:\\Temp\\TaskManagerDeploy\" -Recurse -Force }; New-Item -ItemType Directory -Force -Path \"C:\\Temp\\TaskManagerDeploy\" | Out-Null; Expand-Archive -Path \"C:\\Temp\\TaskManagerRelease.zip\" -DestinationPath \"C:\\Temp\\TaskManagerDeploy\" -Force; Write-Host \"Extracted:\"; Get-ChildItem \"C:\\Temp\\TaskManagerDeploy\" -Recurse -File | Select-Object -First 40 -ExpandProperty FullName; if (-not (Test-Path \"C:\\Temp\\TaskManagerDeploy\\frontend\\index.html\")) { throw \"frontend\\index.html missing after extract\" }; & \"C:\\Temp\\TaskManagerDeploy\\scripts\\Run-ElevatedDeploy.ps1\" -ReleaseDir \"C:\\Temp\\TaskManagerDeploy\"; $n=(Get-ChildItem \"C:\\inetpub\\wwwroot\\TaskManager\" -Recurse -File).Count; Write-Host \"FINAL_IIS_FILE_COUNT=$n\"; if ($n -lt 1) { throw \"IIS folder empty after deploy\" }"'
