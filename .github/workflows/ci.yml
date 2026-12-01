@@ -32,3 +32,5 @@ jobs:
       - name: Build React
         working-directory: frontend
         run: npm run build
+        env:
+          VITE_API_URL: http://9.169.192.166:3000

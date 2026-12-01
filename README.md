@@ -39,14 +39,27 @@ git push -u origin main
 ```
 Open repo → Actions. Workflow runs backend tests and frontend production build on pushes and pull requests.
 
+## Windows IIS target (this project)
+- **1 IIS site only** (frontend): name `TaskManager`, path `C:\inetpub\wwwroot\TaskManager`, port **4000**
+- **Node API** (not an IIS site): folder `C:\apps\TaskManagerApi`, port **3000**
+- App URL: `http://9.169.192.166:4000`
+- API health: `http://9.169.192.166:3000/api/health`
+
+## GitHub Actions CD (deploy to IIS over SSH)
+Workflow: `.github/workflows/cd-iis.yml`
+
+For this **practice** repo, host/username/password are written directly in the workflow file (no GitHub Secrets). That is insecure — fine for learning only, never for real apps.
+
+On every push to `main` it tests, builds with `VITE_API_URL=http://9.169.192.166:3000`, copies files over SSH, then creates/updates the IIS site and restarts the API.
+
+Also open **Azure NSG / firewall** inbound TCP **4000** and **3000**.
+
 ## IIS manual deployment practice
-1. Run frontend production build: `cd frontend && npm run build`
-2. Copy contents of `frontend/dist` to `C:\inetpub\wwwroot\TaskManager`.
-3. Create IIS site pointing to that folder, port `8086`.
-4. Start backend on Windows (`cd backend && npm install && npm start`) listening on port `3000`.
-5. For the frontend to call the API from IIS, rebuild with API URL:
-   PowerShell: `$env:VITE_API_URL="http://localhost:3000"; npm run build`
-   If accessed from another device, use your server IP instead of localhost. CORS is open for this learning app.
+1. On the Windows server (Admin PowerShell): `.\scripts\Setup-IIS.ps1`
+2. Build frontend:  
+   PowerShell: `$env:VITE_API_URL="http://9.169.192.166:3000"; cd frontend; npm install; npm run build`
+3. Stage files under `C:\Temp\TaskManagerDeploy\frontend` (contents of `frontend/dist`) and `C:\Temp\TaskManagerDeploy\backend` (`package.json` + `server.js`), copy `scripts` too.
+4. Run: `.\scripts\Deploy-App.ps1`
 
 ## API
 GET `/api/health`, GET `/api/tasks`, POST `/api/tasks`, PATCH `/api/tasks/:id`, DELETE `/api/tasks/:id`.
